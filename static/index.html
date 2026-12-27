@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Local file hashing and SHA-256 integrity monitoring">
+  <title>HashGuard — File integrity</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar"><div class="top-inner">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">#</span>Hash<span class="brand-light">Guard</span></a>
+    <span class="local"><i></i> Local processing</span>
+  </div></header>
+  <main>
+    <div class="intro"><h1>File integrity workspace</h1><p>Generate cryptographic hashes, verify files and find changes against a trusted baseline.</p></div>
+    <nav class="tabs" aria-label="Workspace mode">
+      <button class="tab active" data-mode="hash" aria-pressed="true">Hash &amp; verify</button>
+      <button class="tab" data-mode="monitor" aria-pressed="false">Integrity monitor</button>
+    </nav>
+    <section id="hash-panel" class="workspace">
+      <aside class="panel controls">
+        <h2>File input</h2>
+        <label class="file-select" id="drop-zone" for="file-input">
+          <span class="file-symbol" aria-hidden="true">↑</span>
+          <strong>Choose a file</strong><span>or drag and drop here</span>
+          <input type="file" id="file-input">
+        </label>
+        <p class="selected-file" id="file-label" aria-live="polite">No file selected</p>
+        <button id="hash-button" class="primary" disabled>Calculate hashes <span>→</span></button>
+        <div class="separator"></div>
+        <label for="expected">Expected hash</label>
+        <textarea id="expected" rows="3" placeholder="Paste a trusted SHA-256, SHA-1 or MD5 digest" spellcheck="false"></textarea>
+        <button id="verify-button" class="secondary full" disabled>Verify integrity</button>
+        <p id="hash-error" class="notice" role="alert" hidden></p>
+        <div class="separator"></div>
+        <button id="demo-hash" class="secondary full">Try sample file</button>
+        <p class="smallprint">128 MiB maximum per file. Files are read by your local Python server and never saved by it.</p>
+      </aside>
+      <div class="results">
+        <div class="metrics two">
+          <article class="panel metric"><span>File size</span><strong id="file-size">—</strong></article>
+          <article class="panel metric"><span>Verification status</span><strong id="verification-status">Not verified</strong></article>
+        </div>
+        <section class="panel padded">
+          <div class="section-title"><div><h2>Computed hashes</h2><p class="muted">Calculated from the exact file bytes.</p></div><button id="export-hash" class="secondary" disabled>Export report ↓</button></div>
+          <div class="hash-row"><div class="hash-heading"><h3>SHA-256</h3><span class="tag">Recommended</span></div><div class="digest-line"><code id="sha256">—</code><button class="copy secondary" data-copy="sha256" disabled>Copy</button></div></div>
+          <div class="hash-row"><div class="hash-heading"><h3>SHA-1</h3><span class="tag legacy">Legacy</span></div><div class="digest-line"><code id="sha1">—</code><button class="copy secondary" data-copy="sha1" disabled>Copy</button></div></div>
+          <div class="hash-row"><div class="hash-heading"><h3>MD5</h3><span class="tag legacy">Legacy</span></div><div class="digest-line"><code id="md5">—</code><button class="copy secondary" data-copy="md5" disabled>Copy</button></div></div>
+          <p id="copy-status" class="smallprint" role="status"></p>
+          <p class="hint">Use a SHA-256 digest from a trusted source for integrity checks. MD5 and SHA-1 are included for legacy comparisons, not modern security assurance.</p>
+        </section>
+        <section class="panel padded verification"><h2>Integrity verification</h2><div id="verify-detail" class="empty"><strong>No verification yet</strong><p>Calculate hashes, enter your trusted digest and select Verify integrity.</p></div></section>
+      </div>
+    </section>
+
+    <section id="monitor-panel" class="workspace" hidden>
+      <aside class="panel controls">
+        <h2>Baseline configuration</h2>
+        <label class="field-label" for="baseline-folder">1. Select original folder</label>
+        <input type="file" id="baseline-folder" webkitdirectory multiple>
+        <button class="primary" id="create-baseline" disabled>Create baseline <span>→</span></button>
+        <button class="secondary full" id="save-baseline" disabled>Download baseline ↓</button>
+        <div class="separator"></div>
+        <label class="field-label" for="baseline-import">Or load an existing baseline</label>
+        <input type="file" id="baseline-import" accept=".json,application/json">
+        <p class="selected-file" id="baseline-label" aria-live="polite">No baseline loaded</p>
+        <div class="separator"></div>
+        <label class="field-label" for="current-folder">2. Select current folder</label>
+        <input type="file" id="current-folder" webkitdirectory multiple>
+        <button class="primary" id="compare-button" disabled>Compare with baseline <span>→</span></button>
+        <p class="smallprint">Compare snapshots of the same directory. Limit: 1,000 files, 128 MiB each. Empty folders and metadata changes are not monitored.</p>
+        <div class="separator"></div>
+        <button class="secondary full" id="demo-monitor">Try sample comparison</button>
+        <p id="monitor-status" class="smallprint" role="status"></p><p id="monitor-error" class="notice" role="alert" hidden></p>
+      </aside>
+      <div class="results">
+        <div class="metrics four">
+          <article class="panel metric"><span>Added</span><strong id="count-added">—</strong></article>
+          <article class="panel metric"><span>Modified</span><strong id="count-modified">—</strong></article>
+          <article class="panel metric"><span>Deleted</span><strong id="count-deleted">—</strong></article>
+          <article class="panel metric"><span>Unchanged</span><strong id="count-unchanged">—</strong></article>
+        </div>
+        <section class="panel padded">
+          <div class="section-title"><div><h2>Integrity report</h2><p class="muted" id="report-summary">Compare a folder with a SHA-256 baseline.</p></div><button id="export-report" class="secondary" disabled>Export report ↓</button></div>
+          <div class="report-tools"><input type="search" id="search" placeholder="Search file paths" aria-label="Search file paths" disabled><select id="filter" aria-label="Filter file status" disabled><option value="all">All statuses</option><option value="added">Added</option><option value="modified">Modified</option><option value="deleted">Deleted</option><option value="unchanged">Unchanged</option></select></div>
+          <div class="table-scroll"><table><thead><tr><th>Relative file path</th><th>Status</th><th>SHA-256 (prefix)</th></tr></thead><tbody id="report-rows"><tr><td colspan="3" class="empty-cell">No comparison results yet.</td></tr></tbody></table></div>
+          <p class="smallprint" id="row-count"></p>
+          <p class="hint">Changes indicate a difference in file content or presence, not automatically malware. Keep your baseline in a trusted location outside the monitored folder.</p>
+        </section>
+        <section class="panel padded"><h2>Baseline details</h2><dl class="details"><div><dt>Algorithm</dt><dd>SHA-256</dd></div><div><dt>Files recorded</dt><dd id="baseline-count">—</dd></div><div><dt>Created</dt><dd id="baseline-created">—</dd></div><div><dt>Selected label</dt><dd id="baseline-name">—</dd></div></dl></section>
+      </div>
+    </section>
+    <footer>HashGuard <span>·</span> Python standard library <span>·</span> Local file integrity</footer>
+  </main>
+</body>
+</html>
